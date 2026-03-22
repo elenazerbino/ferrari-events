@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ferrari Zürich — Events</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --red: #CC0000; --bg: #f5f5f5; --surface: #ffffff;
+    --border: rgba(0,0,0,0.1); --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1a1a; --text-2: #555; --text-3: #888;
+    --green: #2d7d46; --green-bg: #eaf3ee;
+    --amber: #92580a; --amber-bg: #fdf3e3;
+    --danger: #c0392b; --danger-bg: #fdf0ef;
+    --info: #1a5fa8; --info-bg: #eaf1fb;
+    --radius: 10px; --radius-sm: 6px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); font-size: 14px; min-height: 100vh; }
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 100; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-mark { width: 32px; height: 32px; background: var(--red); border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+  .logo-mark svg { width: 18px; height: 18px; }
+  .logo-text { font-size: 15px; font-weight: 600; }
+  .logo-sub { font-size: 12px; color: var(--text-2); }
+  .user-info { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-2); }
+  .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--info-bg); color: var(--info); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+  .sign-in-btn { background: var(--red); color: white; border: none; border-radius: var(--radius-sm); padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .main { max-width: 760px; margin: 0 auto; padding: 28px 20px; }
+  #screen-signin { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; text-align: center; gap: 16px; }
+  .signin-logo { width: 56px; height: 56px; background: var(--red); border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; }
+  .signin-title { font-size: 22px; font-weight: 600; }
+  .signin-sub { font-size: 14px; color: var(--text-2); max-width: 320px; line-height: 1.6; margin: 8px auto 24px; }
+  .signin-big-btn { background: var(--red); color: white; border: none; border-radius: var(--radius); padding: 14px 28px; font-size: 15px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+  .tabs { display: flex; gap: 2px; background: rgba(0,0,0,0.06); border-radius: var(--radius-sm); padding: 3px; margin-bottom: 24px; width: fit-content; }
+  .tab { padding: 7px 18px; border-radius: 5px; font-size: 13px; cursor: pointer; border: none; background: none; color: var(--text-2); font-weight: 500; }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .loading { text-align: center; padding: 60px 20px; color: var(--text-3); font-size: 14px; }
+  .spinner { width: 28px; height: 28px; border: 2px solid var(--border); border-top-color: var(--red); border-radius: 50%; animation: spin .7s linear infinite; margin: 0 auto 14px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .events-list { display: flex; flex-direction: column; gap: 12px; }
+  .event-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .event-card:hover { border-color: var(--border-strong); box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .event-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .event-name { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .event-date { font-size: 12px; color: var(--text-2); }
+  .slot-pill { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 99px; white-space: nowrap; flex-shrink: 0; }
+  .pill-ok { background: var(--green-bg); color: var(--green); }
+  .pill-low { background: var(--amber-bg); color: var(--amber); }
+  .pill-full { background: var(--danger-bg); color: var(--danger); }
+  .event-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-3); }
+  .meta-item { display: flex; align-items: center; gap: 5px; }
+  .slot-bar-track { height: 4px; background: var(--bg); border-radius: 99px; overflow: hidden; margin-top: 14px; }
+  .slot-bar-fill { height: 100%; border-radius: 99px; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-3); font-size: 14px; }
+  .back-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); background: none; border: none; cursor: pointer; padding: 0; margin-bottom: 20px; }
+  .detail-header { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .detail-name { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .detail-meta { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--text-2); margin-bottom: 16px; }
+  .detail-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .btn-primary { display: inline-flex; align-items: center; gap: 7px; background: var(--red); color: white; border: none; border-radius: var(--radius-sm); padding: 10px 16px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary { display: inline-flex; align-items: center; gap: 7px; background: none; color: var(--info); border: 1px solid rgba(26,95,168,0.3); border-radius: var(--radius-sm); padding: 9px 14px; font-size: 13px; cursor: pointer; text-decoration: none; }
+  .participants-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .card-title { font-size: 14px; font-weight: 600; }
+  .card-count { font-size: 12px; color: var(--text-3); }
+  .p-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .p-row:last-child { border-bottom: none; }
+  .p-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--bg); color: var(--text-2); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .p-name { font-size: 13px; font-weight: 600; }
+  .p-detail { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .p-time { margin-left: auto; font-size: 11px; background: var(--bg); color: var(--text-3); padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+  .event-lock { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 22px; font-size: 13px; color: var(--text-2); }
+  .event-lock strong { color: var(--text); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 500; color: var(--text-2); }
+  .field input, .field textarea { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 0 11px; font-size: 13px; color: var(--text); background: var(--surface); height: 38px; width: 100%; font-family: inherit; }
+  .field textarea { height: 80px; padding: 10px 11px; resize: none; }
+  .field input:focus, .field textarea:focus { outline: none; border-color: var(--red); }
+  .field input.error { border-color: var(--danger); }
+  .req { color: var(--danger); }
+  .divider-label { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; padding: 18px 0 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+  .submit-btn { width: 100%; height: 44px; margin-top: 22px; border-radius: var(--radius-sm); background: var(--red); color: white; border: none; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .success-banner { background: var(--green-bg); border: 1px solid rgba(45,125,70,0.25); border-radius: var(--radius-sm); padding: 14px 16px; font-size: 13px; color: var(--green); margin-top: 16px; display: none; text-align: center; line-height: 1.6; }
+  .error-banner { background: var(--danger-bg); border: 1px solid rgba(192,57,43,0.25); border-radius: var(--radius-sm); padding: 14px 16px; font-size: 13px; color: var(--danger); margin-top: 16px; display: none; }
+  .event-type-tag { font-size: 11px; color: var(--info); font-weight: 500; margin-bottom: 4px; }
+  @media (max-width: 500px) { .field-row { grid-template-columns: 1fr; } .detail-actions { flex-direction: column; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-mark"><svg viewBox="0 0 18 18" fill="none"><path d="M9 4v10M4 9h10" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+    <div><div class="logo-text">Ferrari Zürich</div><div class="logo-sub">Events</div></div>
+  </div>
+  <div id="topbar-right">
+    <button class="sign-in-btn" id="signin-top-btn">Sign in with Microsoft</button>
+  </div>
+</div>
+
+<div class="main">
+  <div id="screen-signin">
+    <div>
+      <div class="signin-logo"><svg viewBox="0 0 30 30" fill="none"><path d="M15 4v22M4 15h22" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+      <div class="signin-title">Ferrari Zürich Events</div>
+      <p class="signin-sub">Sign in with your Microsoft account to access events and register participants.</p>
+      <button class="signin-big-btn" id="signin-main-btn">
+        <svg width="18" height="18" viewBox="0 0 18 18"><rect width="8.5" height="8.5" fill="#f25022"/><rect x="9.5" width="8.5" height="8.5" fill="#7fba00"/><rect y="9.5" width="8.5" height="8.5" fill="#00a4ef"/><rect x="9.5" y="9.5" width="8.5" height="8.5" fill="#ffb900"/></svg>
+        Sign in with Microsoft
+      </button>
+    </div>
+  </div>
+
+  <div id="screen-app" style="display:none">
+    <div id="view-list">
+      <div class="tabs">
+        <button class="tab active" id="tab-upcoming" onclick="switchTab('upcoming')">Upcoming</button>
+        <button class="tab" id="tab-archive" onclick="switchTab('archive')">Archive</button>
+      </div>
+      <div id="events-container"><div class="loading"><div class="spinner"></div>Loading events…</div></div>
+    </div>
+
+    <div id="view-detail" style="display:none">
+      <button class="back-btn" onclick="showList()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> All events</button>
+      <div class="detail-header">
+        <div id="d-event-type"></div>
+        <div class="detail-name" id="d-name"></div>
+        <div class="detail-meta" id="d-meta"></div>
+        <div class="detail-actions">
+          <button class="btn-primary" id="d-add-btn" onclick="showForm()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="white" stroke-width="1.6" stroke-linecap="round"/></svg> Add participant</button>
+          <a class="btn-secondary" id="d-brochure-btn" href="#" target="_blank" style="display:none"><svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 1h7l2 2v9H2V1z" stroke="currentColor" stroke-width="1.1"/><path d="M8 1v3h3M4 6h5M4 8.5h3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg> Download brochure</a>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);margin-bottom:6px"><span id="d-slot-label"></span><span id="d-slot-pct"></span></div>
+        <div class="slot-bar-track"><div class="slot-bar-fill" id="d-slot-bar"></div></div>
+      </div>
+      <div class="participants-card">
+        <div class="card-head"><div class="card-title">Participants</div><div class="card-count" id="d-p-count"></div></div>
+        <div id="d-p-list"></div>
+      </div>
+    </div>
+
+    <div id="view-form" style="display:none">
+      <button class="back-btn" id="form-back-btn"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Back to event</button>
+      <div class="form-card">
+        <div class="event-lock"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2.5" y="6" width="9" height="7" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 6V4.5a2.5 2.5 0 015 0V6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg> Event: <strong id="f-event-name"></strong></div>
+        <div class="field-row">
+          <div class="field"><label>First name <span class="req">*</span></label><input id="f-first" placeholder="Marco"></div>
+          <div class="field"><label>Last name <span class="req">*</span></label><input id="f-last" placeholder="Bianchi"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Email <span class="req">*</span></label><input id="f-email" type="email" placeholder="m.bianchi@email.com"></div>
+          <div class="field"><label>Phone <span class="req">*</span></label><input id="f-phone" type="tel" placeholder="+41 79 000 00 00"></div>
+        </div>
+        <div class="divider-label">Optional details</div>
+        <div class="field-row">
+          <div class="field"><label>Customer ID</label><input id="f-cid" placeholder="CRM-00421"></div>
+          <div class="field"><label>Preferred time</label><input id="f-time" placeholder="19:00"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Companion first name</label><input id="f-cname" placeholder="Anna"></div>
+          <div class="field"><label>Companion last name</label><input id="f-clast" placeholder="Bianchi"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Companion email</label><input id="f-cemail" placeholder="anna@email.com"></div>
+          <div class="field"><label>Companion phone</label><input id="f-cphone" placeholder="+41 79 000 00 01"></div>
+        </div>
+        <div class="field"><label>Notes</label><textarea id="f-notes" placeholder="Interested in the SF90 Stradale…"></textarea></div>
+        <button class="submit-btn" id="submit-btn">Add participant</button>
+        <div class="success-banner" id="success-banner"></div>
+        <div class="error-banner" id="error-banner"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var CONFIG = {
+  clientId:             "14cb7413-c6b3-47d7-98c3-1c2ecac2187c",
+  tenantId:             "1f02774c-51ec-4d7d-b49d-d2fa4f7c2243",
+  sharePointHostname:   "bicollection.sharepoint.com",
+  sharePointSitePath:   "/sites/FerrariZurichEvents",
+  eventsListName:       "Events v1",
+  participantsListName: "Participants",
+  notificationWebhookUrl: ""
+};
+
+var currentUser = null;
+var currentEventId = null;
+var currentTab = "upcoming";
+var cachedEvents = [];
+var siteId = null;
+var msalApp = null;
+var SCOPES = ["https://bicollection.sharepoint.com/AllSites.Write", "User.Read"];
+
+// Load MSAL from CDN then initialise
+var script = document.createElement("script");
+script.src = "https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.10.0/lib/msal-browser.min.js";
+script.onload = function() { initMsal(); };
+script.onerror = function() {
+  // Fallback CDN
+  var s2 = document.createElement("script");
+  s2.src = "https://unpkg.com/@azure/msal-browser@3.10.0/lib/msal-browser.min.js";
+  s2.onload = function() { initMsal(); };
+  s2.onerror = function() { alert("Could not load authentication library. Please check your internet connection and reload the page."); };
+  document.head.appendChild(s2);
+};
+document.head.appendChild(script);
+
+function initMsal() {
+  msalApp = new msal.PublicClientApplication({
+    auth: {
+      clientId: CONFIG.clientId,
+      authority: "https://login.microsoftonline.com/" + CONFIG.tenantId,
+      redirectUri: window.location.href.split("?")[0].split("#")[0]
+    },
+    cache: { cacheLocation: "sessionStorage" }
+  });
+
+  msalApp.initialize().then(function() {
+    // Wire up sign-in buttons now that msal is ready
+    document.getElementById("signin-top-btn").onclick = signIn;
+    document.getElementById("signin-main-btn").onclick = signIn;
+    document.getElementById("submit-btn").onclick = submitParticipant;
+    document.getElementById("form-back-btn").onclick = function() { showDetail(currentEventId); };
+
+    var accounts = msalApp.getAllAccounts();
+    if (accounts.length > 0) { onSignedIn(accounts[0]); }
+  });
+}
+
+function signIn() {
+  if (!msalApp) { alert("Authentication library still loading. Please wait a moment and try again."); return; }
+  msalApp.loginPopup({ scopes: SCOPES }).then(function(result) {
+    onSignedIn(result.account);
+  }).catch(function(e) {
+    console.error("Sign in error:", e);
+    alert("Sign in failed: " + e.message);
+  });
+}
+
+function onSignedIn(account) {
+  currentUser = account;
+  var parts = account.name.trim().split(" ");
+  var initials = parts.length >= 2 ? parts[0][0] + parts[parts.length-1][0] : parts[0].substring(0,2);
+  document.getElementById("topbar-right").innerHTML =
+    '<div class="user-info"><div class="user-avatar">' + initials.toUpperCase() + '</div><span>' + account.name + '</span></div>';
+  document.getElementById("screen-signin").style.display = "none";
+  document.getElementById("screen-app").style.display = "block";
+  loadEvents();
+}
+
+function getToken() {
+  var account = msalApp.getAllAccounts()[0];
+  return msalApp.acquireTokenSilent({ scopes: SCOPES, account: account })
+    .catch(function() {
+      return msalApp.acquireTokenPopup({ scopes: SCOPES, account: account });
+    });
+}
+
+function spFetch(url, options) {
+  options = options || {};
+  return getToken().then(function(result) {
+    return fetch(url, Object.assign({}, options, {
+      headers: Object.assign({
+        "Authorization": "Bearer " + result.accessToken,
+        "Accept": "application/json;odata=nometadata",
+        "Content-Type": "application/json"
+      }, options.headers || {})
+    }));
+  }).then(function(r) {
+    if (!r.ok) return r.text().then(function(t) { throw new Error("SP " + r.status + ": " + t); });
+    if (r.status === 204) return {};
+    return r.json();
+  });
+}
+
+function getSiteId() {
+  if (siteId) return Promise.resolve(siteId);
+  return spFetch("https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharePointHostname + ":" + CONFIG.sharePointSitePath)
+    .then(function(d) { siteId = d.id; return siteId; });
+}
+
+function getListItems(listName, filter) {
+  return getSiteId().then(function(sid) {
+    var url = "https://graph.microsoft.com/v1.0/sites/" + sid + "/lists/" + listName + "/items?expand=fields&$top=999";
+    if (filter) url += "&$filter=" + filter;
+    return spFetch(url);
+  }).then(function(d) { return d.value || []; });
+}
+
+function createListItem(listName, fields) {
+  return getSiteId().then(function(sid) {
+    return spFetch("https://graph.microsoft.com/v1.0/sites/" + sid + "/lists/" + listName + "/items", {
+      method: "POST",
+      body: JSON.stringify({ fields: fields })
+    });
+  });
+}
+
+function loadEvents() {
+  document.getElementById("events-container").innerHTML = '<div class="loading"><div class="spinner"></div>Loading events…</div>';
+  getListItems(CONFIG.eventsListName).then(function(items) {
+    cachedEvents = items.map(function(i) {
+      var f = i.fields;
+      return {
+        id: i.id,
+        name: f.Title || "",
+        date: f.Start_x0020_Date || f.StartDate || f.EventDate || "",
+        endDate: f.End_x0020_Date || f.EndDate || "",
+        location: f.Location || "",
+        eventType: f.Event_x0020_Type || f.EventType || "",
+        maxSlots: parseInt(f.Slots_x0020_Total || f.SlotsTotal || f.MaxSlots || 0),
+        description: f.Notes || "",
+        brochureUrl: f.Brochure_x0020_Link || f.BrochureLink || (f.Brochure_x0020_URL ? f.Brochure_x0020_URL.Url : "") || "",
+        salesResponsible: f.Sales_x0020_Responsible || f.SalesResponsible || "",
+        isArchived: f.IsArchived || false,
+        participantCount: 0
+      };
+    });
+    return getListItems(CONFIG.participantsListName);
+  }).then(function(pItems) {
+    var counts = {};
+    pItems.forEach(function(p) {
+      var eid = String(p.fields.EventID);
+      counts[eid] = (counts[eid] || 0) + 1;
+    });
+    cachedEvents.forEach(function(e) { e.participantCount = counts[String(e.id)] || 0; });
+    renderEventList();
+  }).catch(function(err) {
+    console.error(err);
+    document.getElementById("events-container").innerHTML =
+      '<div class="empty-state">Could not load events.<br><small style="color:var(--danger)">' + err.message + '</small></div>';
+  });
+}
+
+function renderEventList() {
+  var now = new Date();
+  var filtered = cachedEvents.filter(function(e) {
+    var isPast = (e.date && new Date(e.date) < now) || e.isArchived;
+    return currentTab === "upcoming" ? !isPast : isPast;
+  }).sort(function(a, b) {
+    return currentTab === "upcoming" ? new Date(a.date) - new Date(b.date) : new Date(b.date) - new Date(a.date);
+  });
+  if (filtered.length === 0) {
+    document.getElementById("events-container").innerHTML =
+      '<div class="empty-state">No ' + currentTab + ' events.<br><small>Add events in your SharePoint Ferrari_Events list.</small></div>';
+    return;
+  }
+  document.getElementById("events-container").innerHTML =
+    '<div class="events-list">' + filtered.map(eventCardHTML).join("") + '</div>';
+}
+
+function eventCardHTML(e) {
+  var rem = e.maxSlots - e.participantCount;
+  var pct = e.maxSlots ? Math.round((e.participantCount / e.maxSlots) * 100) : 0;
+  var pillClass = rem <= 0 ? "pill-full" : rem <= 3 ? "pill-low" : "pill-ok";
+  var pillText = rem <= 0 ? "Full" : rem <= 3 ? rem + " remaining" : rem + " slots remaining";
+  var barColor = rem <= 0 ? "#c0392b" : rem <= 3 ? "#92580a" : "#2d7d46";
+  var dateStr = e.date ? new Date(e.date).toLocaleDateString("de-CH", {day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "Date TBC";
+  return '<div class="event-card" onclick="showDetail(' + e.id + ')">' +
+    '<div class="event-card-top"><div>' +
+    (e.eventType ? '<div class="event-type-tag">' + e.eventType + '</div>' : '') +
+    '<div class="event-name">' + e.name + '</div>' +
+    '<div class="event-date">' + dateStr + '</div></div>' +
+    '<span class="slot-pill ' + pillClass + '">' + pillText + '</span></div>' +
+    '<div class="event-meta">' +
+    '<span class="meta-item"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="4.5" r="2" stroke="currentColor" stroke-width="1.1"/><path d="M2 11c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>' + e.participantCount + ' registered</span>' +
+    (e.location ? '<span class="meta-item"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 11C4 8.5 1.5 6.5 1.5 4.5a4.5 4.5 0 019 0C10.5 6.5 8 8.5 6 11z" stroke="currentColor" stroke-width="1.1"/><circle cx="6" cy="4.5" r="1.2" stroke="currentColor" stroke-width="1.1"/></svg>' + e.location + '</span>' : '') +
+    '</div>' +
+    '<div class="slot-bar-track"><div class="slot-bar-fill" style="width:' + pct + '%;background:' + barColor + '"></div></div>' +
+    '</div>';
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById("tab-upcoming").classList.toggle("active", tab === "upcoming");
+  document.getElementById("tab-archive").classList.toggle("active", tab === "archive");
+  renderEventList();
+}
+
+function showDetail(eventId) {
+  currentEventId = eventId;
+  var e = cachedEvents.find(function(x) { return x.id == eventId; });
+  showView("detail");
+  document.getElementById("d-event-type").innerHTML = e.eventType ? '<div class="event-type-tag">' + e.eventType + '</div>' : '';
+  document.getElementById("d-name").textContent = e.name;
+  var dateStr = e.date ? new Date(e.date).toLocaleDateString("de-CH", {weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "Date TBC";
+  document.getElementById("d-meta").innerHTML =
+    '<span>' + dateStr + '</span>' +
+    (e.location ? '<span>' + e.location + '</span>' : '') +
+    (e.description ? '<span style="width:100%">' + e.description + '</span>' : '') +
+    (e.salesResponsible ? '<span>Sales: ' + e.salesResponsible + '</span>' : '');
+  var brochureBtn = document.getElementById("d-brochure-btn");
+  if (e.brochureUrl) { brochureBtn.href = e.brochureUrl; brochureBtn.style.display = "inline-flex"; }
+  else { brochureBtn.style.display = "none"; }
+  document.getElementById("d-p-list").innerHTML = '<div class="loading"><div class="spinner"></div>Loading participants…</div>';
+
+  getListItems(CONFIG.participantsListName, encodeURIComponent("fields/EventID eq " + eventId))
+    .then(function(items) {
+      var participants = items.map(function(i) {
+        var f = i.fields;
+        return {
+          first: f["Fist_x0020_Name"] || f.FirstName || f["First_x0020_Name"] || "",
+          last:  f["Last_x0020_Name"] || f.LastName || "",
+          email: f.Email || "",
+          phone: f.Phone || "",
+          time:  f["Preferred_x0020_Time"] || f.PreferredTime || ""
+        };
+      });
+      e.participantCount = participants.length;
+      var rem = e.maxSlots - participants.length;
+      var pct = e.maxSlots ? Math.round((participants.length / e.maxSlots) * 100) : 0;
+      var barColor = rem <= 0 ? "#c0392b" : rem <= 3 ? "#92580a" : "#2d7d46";
+      document.getElementById("d-slot-label").textContent = participants.length + " of " + e.maxSlots + " slots used · " + Math.max(0,rem) + " remaining";
+      document.getElementById("d-slot-pct").textContent = pct + "%";
+      document.getElementById("d-slot-bar").style.cssText = "width:" + pct + "%;background:" + barColor;
+      document.getElementById("d-add-btn").disabled = rem <= 0;
+      document.getElementById("d-p-count").textContent = participants.length + " participant" + (participants.length !== 1 ? "s" : "");
+      if (participants.length === 0) {
+        document.getElementById("d-p-list").innerHTML = '<div class="empty-state">No participants yet.</div>';
+      } else {
+        document.getElementById("d-p-list").innerHTML = participants.map(function(p) {
+          var initials = ((p.first||"?")[0] + (p.last||"?")[0]).toUpperCase();
+          return '<div class="p-row"><div class="p-avatar">' + initials + '</div><div><div class="p-name">' + p.first + ' ' + p.last + '</div><div class="p-detail">' + p.email + (p.phone ? ' · ' + p.phone : '') + '</div></div>' + (p.time ? '<div class="p-time">' + p.time + '</div>' : '') + '</div>';
+        }).join("");
+      }
+    }).catch(function(err) {
+      document.getElementById("d-p-list").innerHTML = '<div class="empty-state" style="color:var(--danger)">Could not load participants.<br><small>' + err.message + '</small></div>';
+    });
+}
+
+function showForm() {
+  var e = cachedEvents.find(function(x) { return x.id == currentEventId; });
+  document.getElementById("f-event-name").textContent = e.name;
+  ["f-first","f-last","f-email","f-phone","f-cid","f-time","f-cname","f-clast","f-cemail","f-cphone","f-notes"].forEach(function(id) {
+    var el = document.getElementById(id); el.value = ""; el.classList.remove("error");
+  });
+  document.getElementById("success-banner").style.display = "none";
+  document.getElementById("error-banner").style.display = "none";
+  var btn = document.getElementById("submit-btn");
+  btn.disabled = false;
+  btn.textContent = "Add participant";
+  showView("form");
+}
+
+function submitParticipant() {
+  var first = document.getElementById("f-first").value.trim();
+  var last  = document.getElementById("f-last").value.trim();
+  var email = document.getElementById("f-email").value.trim();
+  var phone = document.getElementById("f-phone").value.trim();
+  var valid = true;
+  [["f-first",first],["f-last",last],["f-email",email],["f-phone",phone]].forEach(function(pair) {
+    document.getElementById(pair[0]).classList.toggle("error", !pair[1]);
+    if (!pair[1]) valid = false;
+  });
+  if (!valid) return;
+  var e = cachedEvents.find(function(x) { return x.id == currentEventId; });
+  var btn = document.getElementById("submit-btn");
+  btn.disabled = true;
+  btn.textContent = "Saving…";
+  createListItem(CONFIG.participantsListName, {
+    Title: first + " " + last,
+    "Fist_x0020_Name": first,
+    "Last_x0020_Name": last,
+    Email: email,
+    Phone: phone,
+    "Customer_x0020_ID": document.getElementById("f-cid").value.trim(),
+    "Preferred_x0020_Time": document.getElementById("f-time").value.trim(),
+    "Companion_x0020_First_x0020_Name": document.getElementById("f-cname").value.trim(),
+    "Companion_x0020_Last_x0020_Name": document.getElementById("f-clast").value.trim(),
+    "Companion_x0020_Email": document.getElementById("f-cemail").value.trim(),
+    "Companion_x0020_Phone": document.getElementById("f-cphone").value.trim(),
+    Notes: document.getElementById("f-notes").value.trim(),
+    EventID: parseInt(currentEventId),
+    "Full_x0020_Name": first + " " + last,
+    AddedBy: currentUser ? currentUser.name : "Unknown"
+  }).then(function() {
+    e.participantCount++;
+    var rem = e.maxSlots - e.participantCount;
+    var successEl = document.getElementById("success-banner");
+    successEl.innerHTML = "<strong>" + first + " " + last + "</strong> added to <strong>" + e.name + "</strong>.<br>" + (rem > 0 ? rem + " slots remaining." : "Event is now full.");
+    successEl.style.display = "block";
+    btn.textContent = "Add another participant";
+    btn.disabled = false;
+    btn.onclick = showForm;
+    setTimeout(function() { showDetail(currentEventId); }, 2000);
+  }).catch(function(err) {
+    document.getElementById("error-banner").textContent = "Could not save: " + err.message;
+    document.getElementById("error-banner").style.display = "block";
+    btn.disabled = false;
+    btn.textContent = "Add participant";
+    btn.onclick = submitParticipant;
+  });
+}
+
+function showView(name) {
+  ["list","detail","form"].forEach(function(v) {
+    document.getElementById("view-"+v).style.display = v === name ? "block" : "none";
+  });
+}
+function showList() { showView("list"); renderEventList(); }
+</script>
+</body>
+</html>
